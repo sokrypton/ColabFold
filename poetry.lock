@@ -269,22 +269,22 @@ scipy = "*"
 
 [[package]]
 name = "alphafold3-colabfold"
-version = "3.1.20"
+version = "3.1.21"
 description = ""
 optional = true
 python-versions = ">=3.12"
 groups = ["main"]
 markers = "python_version >= \"3.12\" and (extra == \"alphafold3\" or extra == \"alphafold3-minus-jax\")"
 files = [
-    {file = "alphafold3_colabfold-3.1.20-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:581d3017a91d79ad2c1fcbfab368c0f9d2b4e1f3a21f199f3d40f2fa08412800"},
-    {file = "alphafold3_colabfold-3.1.20-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:107abce570bd59527d0ece9133c601f8357d75fca882cd285d83387cf759aaf8"},
-    {file = "alphafold3_colabfold-3.1.20-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:5efb0e8c8d822517ea90c6a3432c2590ca2b279c583a120702831c1721051206"},
-    {file = "alphafold3_colabfold-3.1.20-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:a526698799104d4f1e7e09416772e536a1c68530ad03ff928b63fd80f10d1284"},
-    {file = "alphafold3_colabfold-3.1.20-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:fe6314dd9f582eea69326b8ca4023ff6d469fd2ab90503aed06356babb7ce894"},
-    {file = "alphafold3_colabfold-3.1.20-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:70284e5ca1515651e1ce5f8bce2a4016d9f9123692bab586458819e6d6c61e4b"},
-    {file = "alphafold3_colabfold-3.1.20-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:47300f2f3647e20b1ce17bb0d8ac5cdcc28c0fd23dfa5a658dafb0a1b2a5e18d"},
-    {file = "alphafold3_colabfold-3.1.20-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:9763b79a79fa53a99ac41d919cc2ceb3ad2465bfd063e00afe3bc3455c878c22"},
-    {file = "alphafold3_colabfold-3.1.20-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:ab248850cf72f120e9d260034b04b3b47079286f222eaddf554b3f116cd39e23"},
+    {file = "alphafold3_colabfold-3.1.21-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:ceaa6df4d6c3b455f203b27e7bcca853daee9cb62f007d43c6b7e7a9377149b5"},
+    {file = "alphafold3_colabfold-3.1.21-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:7e5c1baaeb2d9ae9b4ba449c820125ec8ecfc98f47d90499513c1e4822ad6c55"},
+    {file = "alphafold3_colabfold-3.1.21-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d75b1ffa4a3f97bfffe59fbe7250e0120f3e5b22d066c229121d92cdaa46f661"},
+    {file = "alphafold3_colabfold-3.1.21-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:6c42b6100c75c5fdc7caa5d61edbe0cc57bfcde0d7e3d16986a84d124bb81e25"},
+    {file = "alphafold3_colabfold-3.1.21-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:e134d2275ee44d526598cc95e7f0659018cad7d940a506dc387b5c867962f22a"},
+    {file = "alphafold3_colabfold-3.1.21-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:806a5cccd0101725683d82a99460675258dce0be79760ca7a12df9f2e6c3f4fb"},
+    {file = "alphafold3_colabfold-3.1.21-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:60c8fb618e619d9b256a01ed4913ae97d41423cc005851441365973b6d12f757"},
+    {file = "alphafold3_colabfold-3.1.21-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:6f87a5e729d53d74aee8456b9b8d55902db0d231e6184127b7dbf7c1412ab5f1"},
+    {file = "alphafold3_colabfold-3.1.21-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:45fcaa3a029bcc6f2d36e4bf4031c88df46cefd66dae658f560442e2c75c701e"},
 ]
 
 [package.dependencies]
@@ -749,15 +749,15 @@ files = [
 
 [[package]]
 name = "colabfold-kernels"
-version = "0.10.0"
+version = "0.10.1"
 description = "Fast fused kernels for ColabFold"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
 markers = "extra == \"alphafold\" or extra == \"alphafold-minus-jax\" or extra == \"alphafold3\" or extra == \"alphafold3-minus-jax\""
 files = [
-    {file = "colabfold_kernels-0.10.0-py3-none-any.whl", hash = "sha256:4bae13cd61dc9d1091b81053667b4e66b72dd337b705686fdc8a45b25f68de2b"},
-    {file = "colabfold_kernels-0.10.0.tar.gz", hash = "sha256:85f198b5f79c51fbe508f9da74f1b1e1d1dd6a3b372bb76e307679b32ba68dd6"},
+    {file = "colabfold_kernels-0.10.1-py3-none-any.whl", hash = "sha256:6449efbdc490f7f63127b752a0d3aff8d5e1bca5c6ec1a5fc405696be12604b1"},
+    {file = "colabfold_kernels-0.10.1.tar.gz", hash = "sha256:90fe311136484bc2ff118d29618e9886cbe0952e53db18d6f205f1dd6ef47dfc"},
 ]
 
 [package.dependencies]
@@ -766,14 +766,14 @@ colabfold-legacy-kernels = {version = ">=0.7.0,<0.8", markers = "sys_platform ==
 
 [[package]]
 name = "colabfold-legacy-kernels"
-version = "0.7.0"
+version = "0.7.1"
 description = "Prebuilt pre-Ampere (sm_70 / sm_75) CUDA kernels for ColabFold."
 optional = true
 python-versions = ">=3.8"
 groups = ["main"]
 markers = "sys_platform == \"linux\" and platform_machine == \"x86_64\" and (extra == \"alphafold\" or extra == \"alphafold-minus-jax\" or extra == \"alphafold3\" or extra == \"alphafold3-minus-jax\")"
 files = [
-    {file = "colabfold_legacy_kernels-0.7.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:2760c24c0c7b2eac7ded427f751de88b9b3e74aaf0c84f40957b9b7412ad93b1"},
+    {file = "colabfold_legacy_kernels-0.7.1-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:cc085dd2f70c1e1151d7b38e966ed15c339e7232c8bcd2547812143f9b53c949"},
 ]
 
 [[package]]
@@ -5247,4 +5247,4 @@ openmm = ["openmm", "pdbfixer"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10"
-content-hash = "c2ffa24b83d8d5a0cab9022a468f32fdae242ae880ce1669daf34eeac35ae8a4"
+content-hash = "f8b318715b4be93020185ff4da6a0187210c188d0278e263a1bdd676bea9fb6f"
