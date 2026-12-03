@@ -243,15 +243,15 @@ typing-extensions = {version = ">=4.2", markers = "python_version < \"3.13\""}
 
 [[package]]
 name = "alphafold-colabfold"
-version = "2.3.28"
+version = "2.3.29"
 description = "An implementation of the inference pipeline of AlphaFold v2.3.1. This is a completely new model that was entered as AlphaFold2 in CASP14 and published in Nature. This package contains patches for colabfold."
 optional = true
 python-versions = "*"
 groups = ["main"]
 markers = "extra == \"alphafold\" or extra == \"alphafold-minus-jax\""
 files = [
-    {file = "alphafold_colabfold-2.3.28-py3-none-any.whl", hash = "sha256:ba8df3a04f02e8b35a67c3570d1591d297fafa54e9bf1e18a18caa0f4a37dd4e"},
-    {file = "alphafold_colabfold-2.3.28.tar.gz", hash = "sha256:558b3415b5cbc669a63ce92e938c460efdb9cdbf73c3a7861d3838e835da90ef"},
+    {file = "alphafold_colabfold-2.3.29-py3-none-any.whl", hash = "sha256:bb92a3a9f21ef68b470b12c63a1cde4f56cd700d373e809599f8940cd463d918"},
+    {file = "alphafold_colabfold-2.3.29.tar.gz", hash = "sha256:2aedb4ed08f10dc6f9533f7208ffba298a6ff13521878e49db60c9f749c45d34"},
 ]
 
 [package.dependencies]
@@ -749,15 +749,15 @@ files = [
 
 [[package]]
 name = "colabfold-kernels"
-version = "0.10.1"
+version = "0.11.0"
 description = "Fast fused kernels for ColabFold"
 optional = true
 python-versions = ">=3.10"
 groups = ["main"]
 markers = "extra == \"alphafold\" or extra == \"alphafold-minus-jax\" or extra == \"alphafold3\" or extra == \"alphafold3-minus-jax\""
 files = [
-    {file = "colabfold_kernels-0.10.1-py3-none-any.whl", hash = "sha256:6449efbdc490f7f63127b752a0d3aff8d5e1bca5c6ec1a5fc405696be12604b1"},
-    {file = "colabfold_kernels-0.10.1.tar.gz", hash = "sha256:90fe311136484bc2ff118d29618e9886cbe0952e53db18d6f205f1dd6ef47dfc"},
+    {file = "colabfold_kernels-0.11.0-py3-none-any.whl", hash = "sha256:f663a00d39a414d87a4ed94cd6b6c038fd1f6dec11983ee8e7963f7c194dcd07"},
+    {file = "colabfold_kernels-0.11.0.tar.gz", hash = "sha256:e7be2e52d4edeb3b885231eda7c83ed14dc25145294264408e5bbff2e818c86b"},
 ]
 
 [package.dependencies]
@@ -5247,4 +5247,4 @@ openmm = ["openmm", "pdbfixer"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10"
-content-hash = "f8b318715b4be93020185ff4da6a0187210c188d0278e263a1bdd676bea9fb6f"
+content-hash = "34dfc532b0d66e658ca8a5dab1c52f9475987dc663511e9bc4954aeccd2a4ebf"
