@@ -231,6 +231,8 @@ def mmseqs_search_pair(
     db_load_mode: int = 2,
     pairing_strategy: int = 0,
     unpack: bool = True,
+    search: bool = True,
+    pair: bool = True,
 ):
     if not dbbase.joinpath(f"{uniref_db}.dbtype").is_file():
         raise FileNotFoundError(f"Database {uniref_db} does not exist")
@@ -271,11 +273,18 @@ def mmseqs_search_pair(
         search_param += ["--gpu-server", str(gpu_server)]
     expand_param = ["--expansion-mode", "0", "-e", "inf", "--expand-filter-clusters", "0", "--max-seq-id", "0.95",]
     filter_param = ["--filter-msa", str(1 if filter else 0), "--filter-min-enable", "1000", "--diff", "3000", "--qid", "0.2,0.4,0.6,0.8,1.0", "--qsc", "0", "--max-seq-id", "0.95",]
-    run_mmseqs(mmseqs, ["search", base.joinpath("qdb"), dbbase.joinpath(db), base.joinpath("res"), base.joinpath("tmp"), "--threads", str(threads),] + search_param,)
-    run_mmseqs(mmseqs, ["mvdb", base.joinpath("tmp/latest/profile_1"), base.joinpath("prof_res")])
-    run_mmseqs(mmseqs, ["lndb", base.joinpath("qdb_h"), base.joinpath("prof_res_h")])    
-    run_mmseqs(mmseqs, ["expandaln", base.joinpath("qdb"), dbbase.joinpath(f"{db}{dbSuffix1}"), base.joinpath("res"), dbbase.joinpath(f"{db}{dbSuffix2}"), base.joinpath("res_exp"), "--db-load-mode", str(db_load_mode), "--threads", str(threads),] + expand_param,)
-    run_mmseqs(mmseqs, ["align", base.joinpath("prof_res"), dbbase.joinpath(f"{db}{dbSuffix1}"), base.joinpath("res_exp"), base.joinpath("res_exp_realign"), "--db-load-mode", str(db_load_mode), "--alignment-mode", "1", "-e", "0.001", "--max-accept", "1000000", "--threads", str(threads),],)
+    if search:
+        run_mmseqs(mmseqs, ["search", base.joinpath("qdb"), dbbase.joinpath(db), base.joinpath("res"), base.joinpath("tmp"), "--threads", str(threads),] + search_param,)
+        run_mmseqs(mmseqs, ["mvdb", base.joinpath("tmp/latest/profile_1"), base.joinpath("prof_res")])
+        run_mmseqs(mmseqs, ["lndb", base.joinpath("qdb_h"), base.joinpath("prof_res_h")])    
+        run_mmseqs(mmseqs, ["expandaln", base.joinpath("qdb"), dbbase.joinpath(f"{db}{dbSuffix1}"), base.joinpath("res"), dbbase.joinpath(f"{db}{dbSuffix2}"), base.joinpath("res_exp"), "--db-load-mode", str(db_load_mode), "--threads", str(threads),] + expand_param,)
+        run_mmseqs(mmseqs, ["align", base.joinpath("prof_res"), dbbase.joinpath(f"{db}{dbSuffix1}"), base.joinpath("res_exp"), base.joinpath("res_exp_realign"), "--db-load-mode", str(db_load_mode), "--alignment-mode", "1", "-e", "0.001", "--max-accept", "1000000", "--threads", str(threads),],)
+    if not pair:
+        # keep res_exp_realign and prof_res: colabfold_pair pairs from them
+        run_mmseqs(mmseqs, ["rmdb", base.joinpath("res")])
+        run_mmseqs(mmseqs, ["rmdb", base.joinpath("res_exp")])
+        shutil.rmtree(base.joinpath("tmp"))
+        return
     run_mmseqs(mmseqs, ["pairaln", base.joinpath("qdb"), dbbase.joinpath(f"{db}"), base.joinpath("res_exp_realign"), base.joinpath("res_exp_realign_pair"), "--db-load-mode", str(db_load_mode), "--pairing-mode", str(pairing_strategy), "--pairing-dummy-mode", "0", "--threads", str(threads), ],)
     run_mmseqs(mmseqs, ["align", base.joinpath("prof_res"), dbbase.joinpath(f"{db}{dbSuffix1}"), base.joinpath("res_exp_realign_pair"), base.joinpath("res_exp_realign_pair_bt"), "--db-load-mode", str(db_load_mode), "-e", "inf", "-a", "--threads", str(threads), ],)
     run_mmseqs(mmseqs, ["pairaln", base.joinpath("qdb"), dbbase.joinpath(f"{db}"), base.joinpath("res_exp_realign_pair_bt"), base.joinpath("res_final"), "--db-load-mode", str(db_load_mode), "--pairing-mode", str(pairing_strategy), "--pairing-dummy-mode", "1", "--threads", str(threads),],)
@@ -283,6 +292,8 @@ def mmseqs_search_pair(
     if unpack:
         run_mmseqs(mmseqs, ["unpackdb", base.joinpath("pair.a3m"), base.joinpath("."), "--unpack-name-mode", "0", "--unpack-suffix", output,],)
         run_mmseqs(mmseqs, ["rmdb", base.joinpath("pair.a3m")])
+    if not search:
+        return
     run_mmseqs(mmseqs, ["rmdb", base.joinpath("res")])
     run_mmseqs(mmseqs, ["rmdb", base.joinpath("res_exp")])
     run_mmseqs(mmseqs, ["rmdb", base.joinpath("res_exp_realign")])
@@ -409,6 +420,10 @@ def main():
         "--unpack", type=int, default=1, choices=[0, 1], help="Unpack results to loose files or keep MMseqs2 databases."
     )
     parser.add_argument(
+        "--chains-only", action="store_true",
+        help="Search every distinct chain of the input once and stop, without pairing or writing per-complex MSAs. 'base' then holds the per-chain results as MMseqs2 databases; build the MSAs of a batch of complexes from it with colabfold_pair.",
+    )
+    parser.add_argument(
         "--threads", type=int, default=64, help="Number of threads to use."
     )
     parser.add_argument(
@@ -446,6 +461,13 @@ def main():
             query_seqs_cardinality[seq_idx] += 1
 
         queries_unique.append([raw_jobname, query_seqs_unique, query_seqs_cardinality, other_molecules])
+
+    if args.chains_only:
+        if args.use_templates or args.use_env_pairing or not args.unpack:
+            parser.error("--chains-only needs --use-templates 0, --use-env-pairing 0 and --unpack 1")
+        # one job per distinct chain: entry i of every result is chain i of query.fas
+        chains = dict.fromkeys(seq for _, seqs, _, _ in queries_unique for seq in seqs)
+        queries_unique = [[f"chain{i}", [seq], [1], None] for i, seq in enumerate(chains)]
 
     args.base.mkdir(exist_ok=True, parents=True)
     query_file = args.base.joinpath("query.fas")
@@ -508,7 +530,7 @@ def main():
             unpack=args.unpack,
         )
 
-    if is_complex is True and keep_paired:
+    if (is_complex is True or args.chains_only) and keep_paired:
         mmseqs_search_pair(
             mmseqs=args.mmseqs,
             dbbase=args.dbbase,
@@ -524,6 +546,7 @@ def main():
             pairing_strategy=args.pairing_strategy,
             pair_env=False,
             unpack=args.unpack,
+            pair=not args.chains_only,
         )
         if args.use_env_pairing:
             mmseqs_search_pair(
@@ -543,6 +566,9 @@ def main():
                 pair_env=True,
                 unpack=args.unpack,
             )
+
+    if args.chains_only:
+        return
 
     if is_complex is True:
         if args.unpack or args.af3_json:
