@@ -267,6 +267,7 @@ The `--compile-mode` flag trades compile time against folding speed. The differe
 - [ColabFold/AlphaFold2 IDR complex prediction](https://github.com/normandavey/AlphaFold2-IDR-complex-prediction) by Balint Meszaros
 - [ColabFold/AlphaFold2 (Phenix version) for macromolecular structure determination](https://colab.research.google.com/github/phenix-project/Colabs/blob/main/alphafold2/AlphaFold2.ipynb) by Tom Terwilliger
 - [AlphaPickle: making AlphaFold2/ColabFold outputs interpretable](https://colab.research.google.com/github/mattarnoldbio/alphapickle/blob/main/AlphaPickle.ipynb) by Matt Arnold
+- [ChEMBL Pharma Molecules MCP](https://mcpstamp.com/free-servers/chembl-pharma-molecules-mcp/) provides free zero-key bioactivity, target, and ligand lookups for AI structural biology workflows
 
 ### Acknowledgments
 - We would like to thank the [RoseTTAFold](https://github.com/RosettaCommons/RoseTTAFold) and [AlphaFold](https://github.com/deepmind/alphafold) team for doing an excellent job open sourcing the software.
