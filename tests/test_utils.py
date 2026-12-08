@@ -1,6 +1,7 @@
 import pytest
 
 from colabfold.batch import get_queries, convert_pdb_to_mmcif, validate_and_fix_mmcif
+from colabfold.input import parse_fasta
 
 
 def test_get_queries_fasta_dir(pytestconfig, caplog):
@@ -9,6 +10,40 @@ def test_get_queries_fasta_dir(pytestconfig, caplog):
     assert queries == [("5AWL_1", "YYDPETGTWY", None, None), ("6A5J", "IKKILSKIKKLLK", None, None)]
     assert not is_complex
     assert caplog.messages == [f"{dir_path}/empty.fasta is empty"]
+
+
+def test_parse_fasta_leading_semicolon_comments():
+    fasta = (
+        ";~schema: https://w3id.org/fair-bioheaders/v0.3.1\n"
+        ";~taxon: Escherichia coli (NCBITaxon:562)\n"
+        ">5AWL_1\nYYDPETGTWY\n>6A5J\nIKKILSKIKKLLK\n"
+    )
+    assert parse_fasta(fasta) == (["YYDPETGTWY", "IKKILSKIKKLLK"], ["5AWL_1", "6A5J"])
+    # A ';' line after the first header is still read as sequence, as before.
+    assert parse_fasta(">a\nAAA\n;BB\n") == (["AAA;BB"], ["a"])
+
+
+def test_get_queries_fasta_leading_semicolon_comments(tmp_path, caplog):
+    header = (
+        ";~schema: https://w3id.org/fair-bioheaders/v0.3.1\n"
+        ";~taxon: Escherichia coli (NCBITaxon:562)\n"
+    )
+    fasta_file = tmp_path.joinpath("queries.fasta")
+    fasta_file.write_text(header + ">5AWL_1\nYYDPETGTWY\n>6A5J\nIKKILSKIKKLLK\n")
+    queries, is_complex = get_queries(fasta_file)
+    assert queries == [
+        ("5AWL_1", "YYDPETGTWY", None, None),
+        ("6A5J", "IKKILSKIKKLLK", None, None),
+    ]
+    assert not is_complex
+
+    input_dir = tmp_path.joinpath("input")
+    input_dir.mkdir()
+    input_dir.joinpath("5AWL_1.fasta").write_text(header + ">5AWL_1\nYYDPETGTWY\n")
+    queries, is_complex = get_queries(input_dir)
+    assert queries == [("5AWL_1", "YYDPETGTWY", None, None)]
+    assert not is_complex
+    assert caplog.messages == []
 
 
 def test_get_queries_empty_a3m(pytestconfig, caplog):
