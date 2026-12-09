@@ -104,6 +104,8 @@ def parse_fasta(fasta_string: str) -> Tuple[List[str], List[str]]:
         line = line.strip()
         if line.startswith("#"):
             continue
+        if index == -1 and line.startswith(";"):
+            continue  # Skip ';' comment lines before the first record.
         if line.startswith(">"):
             index += 1
             descriptions.append(line[1:])  # Remove the '>' at the beginning.
