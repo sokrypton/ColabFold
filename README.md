@@ -103,7 +103,7 @@ colabfold_batch input_sequences.fasta out_dir
 
 First create a directory for the databases on a disk with sufficient storage (940GB (!)). Depending on where you are, this will take a couple of hours:
 
-Note: [MMseqs2 Release 18](https://github.com/soedinglab/MMseqs2/releases/tag/18-8cc5c) is used to create the databases and perform sequece search in the ColabFold MSA server. Please use this version if you want to obtain the same MSAs as the server.
+Note: [MMseqs2 Release 18](https://github.com/soedinglab/MMseqs2/releases/tag/18-8cc5c) is used to create the databases and perform sequence search in the ColabFold MSA server. Please use this version if you want to obtain the same MSAs as the server.
 
 ```shell
 MMSEQS_NO_INDEX=1 ./setup_databases.sh /path/to/db_folder
