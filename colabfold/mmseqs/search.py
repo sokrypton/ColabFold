@@ -476,8 +476,14 @@ def main():
 
     keep_paired = args.pair_mode == "paired" or args.pair_mode == "unpaired_paired"
     keep_unpaired = args.pair_mode == "unpaired" or args.pair_mode == "unpaired_paired"
+    # A single chain has nothing to pair and gets its unpaired MSA, as in colabfold_batch
+    need_unpaired = keep_unpaired or any(
+        sum(cardinality) == 1 for _, _, cardinality, _ in queries_unique
+    )
+    # The template search starts from the UniRef profile of the unpaired search
+    search_unpaired = need_unpaired or args.use_templates
 
-    if keep_unpaired:
+    if search_unpaired:
         mmseqs_search_monomer(
             mmseqs=args.mmseqs,
             dbbase=args.dbbase,
@@ -485,7 +491,7 @@ def main():
             uniref_db=args.db1,
             template_db=args.db2,
             metagenomic_db=args.db3,
-            use_env=args.use_env,
+            use_env=args.use_env and need_unpaired,
             use_templates=args.use_templates,
             filter=args.filter > 0,
             expand_eval=args.expand_eval,
@@ -553,12 +559,13 @@ def main():
                 # sum > 1 allows homomer pairing
                 if keep_paired and sum(query_seqs_cardinality) > 1:
                     paired_msa = []
-                if keep_unpaired:
+                if keep_unpaired or sum(query_seqs_cardinality) == 1:
                     unpaired_msa = []
                 for seq in query_sequences:
-                    if keep_unpaired:
-                        with args.base.joinpath(f"{id}.a3m").open("r") as f:
-                            unpaired_msa.append(f.read())
+                    if search_unpaired:
+                        if unpaired_msa is not None:
+                            with args.base.joinpath(f"{id}.a3m").open("r") as f:
+                                unpaired_msa.append(f.read())
                         if args.unpack:
                             args.base.joinpath(f"{id}.a3m").unlink()
                     if keep_paired:
