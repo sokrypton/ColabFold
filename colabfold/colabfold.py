@@ -12,6 +12,7 @@ except ImportError:
 import requests
 import hashlib
 import tarfile
+import shutil
 import time
 import os
 from typing import Tuple, List
@@ -269,11 +270,10 @@ def run_mmseqs2(x, prefix, use_env=True, use_filter=True,
     for k,TMPL in templates.items():
       TMPL_PATH = f"{prefix}_{mode}/templates_{k}"
       if not os.path.isdir(TMPL_PATH):
-        os.mkdir(TMPL_PATH)
         TMPL_LINE = ",".join(TMPL[:20])
         response = None
+        error_count = 0
         while True:
-          error_count = 0
           try:
             # https://requests.readthedocs.io/en/latest/user/advanced/#advanced
             # "good practice to set connect timeouts to slightly larger than a multiple of 3"
@@ -290,11 +290,28 @@ def run_mmseqs2(x, prefix, use_env=True, use_filter=True,
               raise
             continue
           break
-        with tarfile.open(fileobj=response.raw, mode="r|gz") as tar:
-          tar.extractall(path=TMPL_PATH)
-        os.symlink("pdb70_a3m.ffindex", f"{TMPL_PATH}/pdb70_cs219.ffindex")
-        with open(f"{TMPL_PATH}/pdb70_cs219.ffdata", "w") as f:
+        if response.status_code != 200:
+          raise RuntimeError(f"Template server returned HTTP {response.status_code} for {TMPL_LINE}")
+        # extract into a temporary directory and rename it only once the archive is complete:
+        # a truncated or invalid archive must not leave a partial templates_{k} behind, because
+        # the isdir check above would then skip the download on every later run
+        TMPL_TMP = f"{TMPL_PATH}.tmp"
+        if os.path.isdir(TMPL_TMP):
+          shutil.rmtree(TMPL_TMP)
+        os.mkdir(TMPL_TMP)
+        try:
+          with tarfile.open(fileobj=response.raw, mode="r|gz") as tar:
+            tar.extractall(path=TMPL_TMP)
+        except (tarfile.TarError, EOFError, OSError) as e:
+          shutil.rmtree(TMPL_TMP, ignore_errors=True)
+          raise RuntimeError(f"Template server sent an incomplete or invalid archive for {TMPL_LINE}: {e}") from e
+        if not os.path.isfile(f"{TMPL_TMP}/pdb70_a3m.ffindex"):
+          shutil.rmtree(TMPL_TMP, ignore_errors=True)
+          raise RuntimeError(f"Template server archive for {TMPL_LINE} has no pdb70_a3m.ffindex")
+        os.symlink("pdb70_a3m.ffindex", f"{TMPL_TMP}/pdb70_cs219.ffindex")
+        with open(f"{TMPL_TMP}/pdb70_cs219.ffdata", "w") as f:
           f.write("")
+        os.rename(TMPL_TMP, TMPL_PATH)
       template_paths[k] = TMPL_PATH
 
   # gather a3m lines
