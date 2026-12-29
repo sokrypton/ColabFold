@@ -73,6 +73,26 @@ def test_get_queries_csv(pytestconfig, caplog, tmp_path):
     assert caplog.messages == []
 
 
+def test_get_queries_fasta_repeated_colons(tmp_path, caplog):
+    # Repeated ':' separators add no chains; they used to become empty queries (#734).
+    fasta_file = tmp_path.joinpath("complex.fasta")
+    fasta_file.write_text(">GET1GET3\nYYDPETGTWY" + ":" * 18 + "IKKILSKIKKLLK\n")
+    queries, is_complex = get_queries(fasta_file)
+    assert queries == [("GET1GET3", ["YYDPETGTWY", "IKKILSKIKKLLK"], None, None)]
+    assert is_complex
+    assert caplog.messages == []
+
+
+def test_get_queries_csv_repeated_colons(tmp_path, caplog):
+    # The csv path splits on ':' as well, including leading and trailing ones.
+    csv_file = tmp_path.joinpath("input.csv")
+    csv_file.write_text("id,sequence\nGET1GET3,:YYDPETGTWY::::IKKILSKIKKLLK:\n")
+    queries, is_complex = get_queries(csv_file)
+    assert queries == [("GET1GET3", ["YYDPETGTWY", "IKKILSKIKKLLK"], None, None)]
+    assert is_complex
+    assert caplog.messages == []
+
+
 def test_a3m_input(pytestconfig, caplog, tmp_path):
     queries, is_complex = get_queries(pytestconfig.rootpath.joinpath("test-data/a3m"))
 

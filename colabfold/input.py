@@ -128,6 +128,11 @@ def classify_molecules(query_sequence: str) -> Tuple[List[str], Optional[List[Tu
     protein_queries = []
     other_queries = []
     for seq in sequences:
+        if not seq:
+            # Repeated, leading or trailing ':' separators do not add a chain. Keeping
+            # the empty string sends an empty query to the MSA server, which replies with
+            # a '>DUMMY' record that run_mmseqs2 cannot parse (see issue #734).
+            continue
         if seq.count("|") == 0:
             protein_queries.append(seq)
         else:
@@ -287,7 +292,7 @@ def get_queries(
             queries = []
             for row in df.itertuples(index=False):
                 seq_id = row.id
-                sequence = row.sequence.upper().split(":")
+                sequence = [s for s in row.sequence.upper().split(":") if s]
                 a3m = Path(row.a3mpath) if has_a3m else None
                 template = Path(row.templatepath) if has_template else None
                 if len(sequence) == 1:
