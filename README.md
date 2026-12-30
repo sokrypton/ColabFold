@@ -1,7 +1,3 @@
-# NOTE - This is a beta version of ColabFold with Reusing of MSAs
-Please let us know if anything is unclear or not working. Thank you!      
-Specific intructions for using the highthroughput version can be found in, `how_to_run_highthroughput_screens.md`.    
-
 # ColabFold - v1.6.3
 
 For details of what was changed in v1.6.3, see [change log](https://github.com/sokrypton/ColabFold/wiki/v1.6.3)!
@@ -135,6 +131,26 @@ In some cases using precomputed database can still be useful. For the following 
 (2) Fast single query searches require the full index (the `.idx` files) to be kept in memory. This can be done with e.g. by using [vmtouch](https://github.com/hoytech/vmtouch). Thus, this type of search requires a machine with at least 768GB to 1TB RAM for the ColabfoldDB. If the index is present in memory, use the `--db-load-mode 2` parameter in `colabfold_search` to avoid index loading overhead.
 
 If no index was created (`MMSEQS_NO_INDEX=1` was set), then `--db-load-mode` does not do anything and can be ignored.
+
+#### Reusing MSAs for high-throughput complex screens
+
+`colabfold_search` deduplicates shared chains across queries and reuses the UniRef30 search between monomer and pairing stages. For large screens, generate a length-sorted manifest with `colabfold_complexes`, search every distinct chain once with `--build-store`, and pair complexes in chunks with `colabfold_pair`:
+
+```shell
+# 1. Generate a complex manifest (all-vs-all, cross, homomers, from-list)
+colabfold_complexes all-vs-all proteins.fasta -o screen.json
+
+# 2. Search every distinct chain once into `store`
+colabfold_search screen.json /path/to/db_folder store --build-store
+
+# 3. Pair chunk K of N from `store` (e.g. Slurm: --chunk ${SLURM_ARRAY_TASK_ID}/16)
+colabfold_pair screen.json store /path/to/db_folder msas_1 --chunk 1/16
+
+# 4. Predict structures for that chunk
+colabfold_batch msas_1 predictions_1 --skip-output msa
+```
+
+`colabfold_search`, `colabfold_pair`, and `colabfold_batch` all accept `screen.json` as well as standard FASTA/CSV inputs.
 
 ### Saving MSAs in AlphaFold3-compatible JSON format
 You can export MSAs into a json format compatible with AlphaFold3 input using the `--af3-json` option. 

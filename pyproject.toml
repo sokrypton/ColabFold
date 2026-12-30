@@ -65,6 +65,7 @@ colabfold_batch = 'colabfold.batch:main'
 colabfold_compile = 'colabfold.compile:main'
 colabfold_search = 'colabfold.mmseqs.search:main'
 colabfold_pair = 'colabfold.mmseqs.pair:main'
+colabfold_complexes = 'colabfold.mmseqs.complexes:main'
 colabfold_split_msas = 'colabfold.mmseqs.split_msas:main'
 colabfold_relax = 'colabfold.relax:main'
 

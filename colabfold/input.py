@@ -280,6 +280,97 @@ class FoldInputExtras(NamedTuple):
     fold_input: Any
 
 
+COMPLEXES_DIALECT = "colabfold_complexes"
+
+
+def _complex_length(seqs: List[str], name: Any, chains: Any) -> int:
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError(f"invalid complex name: {name!r}")
+    if not isinstance(chains, list) or not chains:
+        raise ValueError(f"{name}: complex has no chains")
+    total = 0
+    n_seqs = len(seqs)
+    for item in chains:
+        if not (isinstance(item, list) and len(item) == 2):
+            raise ValueError(f"{name}: invalid chain entry {item!r}")
+        idx, copies = item
+        if type(idx) is not int or not (0 <= idx < n_seqs):
+            raise ValueError(f"{name}: sequence index {idx!r} out of range (0..{n_seqs - 1})")
+        if type(copies) is not int or copies < 1:
+            raise ValueError(f"{name}: copy count must be a positive integer, got {copies!r}")
+        total += len(seqs[idx]) * copies
+    return total
+
+
+def load_complexes_json(input_path: Path) -> Optional[Dict[str, Any]]:
+    """Return validated manifest if input_path is a colabfold_complexes JSON, else None."""
+    if not (input_path.is_file() and input_path.suffix.lower() == ".json"):
+        return None
+    import orjson
+
+    # Fast-path skip for large AlphaFold3 JSONs without full double-parsing.
+    with input_path.open("rb") as f:
+        head = f.read(1024)
+    if b'"colabfold_complexes"' not in head:
+        if input_path.stat().st_size > 1_048_576:
+            return None
+        try:
+            data = orjson.loads(input_path.read_bytes())
+        except orjson.JSONDecodeError:
+            return None
+    else:
+        data = orjson.loads(input_path.read_bytes())
+
+    if not (isinstance(data, dict) and data.get("dialect") == COMPLEXES_DIALECT):
+        return None
+    version = data.get("version")
+    if type(version) is not int or version != 1:
+        raise ValueError(f"{input_path}: unsupported {COMPLEXES_DIALECT} version {version!r}")
+    seqs = data.get("sequences")
+    complexes = data.get("complexes")
+    if not isinstance(seqs, list) or not isinstance(complexes, list) or not complexes:
+        raise ValueError(f"{input_path}: invalid {COMPLEXES_DIALECT} manifest")
+    norm_seqs = []
+    for s in seqs:
+        if not isinstance(s, str) or not s or any(c.isspace() for c in s):
+            raise ValueError(f"{input_path}: invalid sequence in {COMPLEXES_DIALECT} manifest")
+        norm_seqs.append(s.upper())
+    for entry in complexes:
+        if not (isinstance(entry, list) and len(entry) == 2):
+            raise ValueError(f"{input_path}: invalid complex entry (expected [name, chains])")
+        _complex_length(norm_seqs, entry[0], entry[1])
+    data["sequences"] = norm_seqs
+    return data
+
+
+def queries_from_complexes_json(
+    data: Dict[str, Any], chunk: Optional[Tuple[int, int]] = None
+) -> List[Tuple[str, Any, None, None]]:
+    seqs = data["sequences"]
+    entries = data["complexes"]
+    if chunk is not None:
+        i, n = chunk
+        if n < 1 or not (1 <= i <= n):
+            raise ValueError(f"invalid chunk {chunk!r}: expected 1 <= K <= N")
+        lengths = [sum(len(seqs[idx]) * copies for idx, copies in e[1]) for e in entries]
+        if any(lengths[k] > lengths[k + 1] for k in range(len(lengths) - 1)):
+            order = sorted(range(len(entries)), key=lengths.__getitem__)
+            entries = [entries[k] for k in order]
+        entries = entries[(i - 1) * len(entries) // n : i * len(entries) // n]
+    queries = []
+    for name, chains in entries:
+        expanded = [seqs[idx] for idx, copies in chains for _ in range(copies)]
+        queries.append((name, expanded[0] if len(expanded) == 1 else expanded, None, None))
+    return queries
+
+
+def queries_from_json(input_path: Path) -> List[Tuple[str, Any, None, Any]]:
+    manifest = load_complexes_json(input_path)
+    if manifest is not None:
+        return queries_from_complexes_json(manifest)
+    return queries_from_af3_json(input_path)
+
+
 def queries_from_af3_json(input_path: Path) -> List[Tuple[str, Any, None, Any]]:
     from colabfold.alphafold3 import require
 
@@ -307,8 +398,9 @@ def get_queries(
         raise OSError(f"{input_path} could not be found")
 
     if input_path.is_file():
-        if input_path.suffix == ".csv" or input_path.suffix == ".tsv":
-            sep = "\t" if input_path.suffix == ".tsv" else ","
+        suffix = input_path.suffix.lower()
+        if suffix == ".csv" or suffix == ".tsv":
+            sep = "\t" if suffix == ".tsv" else ","
             import pandas
             df = pandas.read_csv(input_path, sep=sep, dtype=str)
             assert "id" in df.columns and "sequence" in df.columns
@@ -323,7 +415,7 @@ def get_queries(
                 if len(sequence) == 1:
                     sequence = sequence[0]
                 queries.append((seq_id, sequence, a3m, template))
-        elif input_path.suffix == ".a3m":
+        elif suffix == ".a3m":
             (seqs, header) = parse_fasta(input_path.read_text())
             if len(seqs) == 0:
                 raise ValueError(f"{input_path} is empty")
@@ -331,7 +423,7 @@ def get_queries(
             # Use a list so we can easily extend this to multiple msas later
             a3m_lines = [input_path.read_text()]
             queries = [(input_path.stem, query_sequence, a3m_lines, None)]
-        elif input_path.suffix in [".fasta", ".faa", ".fa"]:
+        elif suffix in [".fasta", ".faa", ".fa"]:
             (sequences, headers) = parse_fasta(input_path.read_text())
             queries = []
             for sequence, header in zip(sequences, headers):
@@ -343,14 +435,14 @@ def get_queries(
                     queries.append((header, protein_queries[0], None, None))
                 else:
                     queries.append((header, protein_queries, None, other_queries))
-        elif input_path.suffix == ".json":
-            queries = queries_from_af3_json(input_path)
-        elif input_path.suffix in [".pdb", ".cif"]:
+        elif suffix == ".json":
+            queries = queries_from_json(input_path)
+        elif suffix in [".pdb", ".cif"]:
             from colabfold.alphafold.structure import protein
-            if input_path.suffix == ".pdb":
+            if suffix == ".pdb":
                 pdb_string = pdb_to_string(input_path.read_text())
                 prot = protein.from_pdb_string(pdb_string)
-            elif input_path.suffix == ".cif":
+            elif suffix == ".cif":
                 prot = protein.from_mmcif_string(input_path.read_text())
             header = input_path.stem
             sequences = decode_structure_sequences(prot.aatype, prot.chain_index)
@@ -374,7 +466,7 @@ def get_queries(
                 continue
             try:
                 if file.suffix.lower() == ".json":
-                    queries.extend(queries_from_af3_json(file))
+                    queries.extend(queries_from_json(file))
                     continue
                 if file.suffix.lower() in [".pdb", ".cif"]:
                     from colabfold.alphafold.structure import protein
